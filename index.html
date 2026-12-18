@@ -2,264 +2,314 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>6/45 번호 생성기</title>
-<!-- 작성: Code · 2026-12-18 · v1 로그형 가중치(CJ) · v2 최신 회차 불러오기(GitHub Actions json) -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f6fed">
+<title>번호 뽑기 6/45</title>
+<!-- 작성: Code · 2026-12-18 · v3 모바일 화면(CJ "Ui도 모바일에 맞게, 불필요한 정보 숨김") -->
 <style>
-  :root { --bg:#f6f7fb; --card:#fff; --ink:#1d2433; --sub:#6b7385; --line:#e3e6ee; --acc:#2f6fed; --warn:#c2410c; }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:"Pretendard","Malgun Gothic",system-ui,sans-serif; background:var(--bg); color:var(--ink); }
-  header { padding:18px 20px 8px; }
-  h1 { margin:0; font-size:22px; }
-  .note { color:var(--sub); font-size:13px; margin-top:4px; }
-  main { display:grid; gap:14px; padding:12px 20px 40px; max-width:1100px; margin:0 auto; grid-template-columns:1fr; }
-  @media (min-width:900px){ main { grid-template-columns: 380px 1fr; } }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; }
-  .card h2 { margin:0 0 10px; font-size:16px; }
-  label { display:block; font-size:13px; color:var(--sub); margin:10px 0 4px; }
-  input[type=number] { width:90px; padding:6px 8px; border:1px solid var(--line); border-radius:8px; font-size:14px; }
-  input[type=range] { width:100%; }
-  textarea { width:100%; min-height:170px; font-family:Consolas,monospace; font-size:12.5px; border:1px solid var(--line); border-radius:8px; padding:8px; }
-  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
-  button { background:var(--acc); color:#fff; border:0; border-radius:10px; padding:10px 16px; font-size:15px; cursor:pointer; }
-  button.ghost { background:#eef2fb; color:var(--acc); }
-  .balls { display:flex; gap:8px; margin:8px 0; flex-wrap:wrap; }
-  .ball { width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700; color:#fff; font-size:15px; }
+  :root { --bg:#f4f6fb; --card:#fff; --ink:#1b2232; --sub:#6b7385; --line:#e4e7ef; --acc:#2f6fed; --acc2:#e8efff; --ok:#2b9348; --warn:#c2410c; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#10131a; --card:#1a1f2b; --ink:#e8ebf2; --sub:#9aa3b5; --line:#2a3142; --acc:#5b8cff; --acc2:#22304f; }
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; height:100%; }
+  body { font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif; background:var(--bg); color:var(--ink); }
+  .app { max-width:520px; margin:0 auto; min-height:100%; padding:0 16px calc(84px + env(safe-area-inset-bottom)); }
+  header { display:flex; align-items:center; justify-content:space-between; padding:calc(14px + env(safe-area-inset-top)) 0 10px; }
+  header h1 { font-size:19px; margin:0; }
+  .chip { font-size:12px; color:var(--sub); background:var(--card); border:1px solid var(--line); border-radius:999px; padding:4px 10px; }
+  .page { display:none; } .page.on { display:block; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; margin-bottom:12px; }
+  .seg { display:flex; gap:6px; }
+  .seg button { flex:1; padding:10px 0; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--ink); font-size:15px; }
+  .seg button.on { background:var(--acc); color:#fff; border-color:var(--acc); }
+  .big { width:100%; padding:18px 0; margin-top:12px; font-size:19px; font-weight:700; border:0; border-radius:16px; background:var(--acc); color:#fff; }
+  .big:active { transform:scale(.98); }
+  .lbl { font-size:13px; color:var(--sub); margin-bottom:8px; }
+  .set { display:flex; align-items:center; gap:8px; padding:10px 0; border-bottom:1px solid var(--line); }
+  .set:last-child { border-bottom:0; }
+  .tag { width:18px; font-size:13px; color:var(--sub); }
+  .balls { display:flex; gap:6px; flex:1; flex-wrap:nowrap; }
+  .ball { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700; color:#fff; font-size:14px; flex:0 0 36px; }
+  .ball.sm { width:28px; height:28px; flex-basis:28px; font-size:12px; }
+  .ball.hit { box-shadow:0 0 0 3px #ffd43b inset; }
+  .ball.dim { opacity:.35; }
   .b1{background:#e6a700}.b2{background:#2f6fed}.b3{background:#d9480f}.b4{background:#6b7385}.b5{background:#2b9348}
-  .game { display:flex; align-items:center; gap:10px; border-bottom:1px dashed var(--line); padding:4px 0; }
-  .game .tag { width:22px; color:var(--sub); font-size:13px; }
+  .icon { border:0; background:transparent; color:var(--sub); font-size:20px; width:36px; height:36px; border-radius:10px; }
+  .icon.on { color:#f59f00; }
+  .row { display:flex; gap:8px; align-items:center; }
+  .ghost { border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:12px; padding:10px 14px; font-size:14px; }
+  .empty { color:var(--sub); font-size:14px; text-align:center; padding:24px 0; }
+  .rank { font-size:13px; font-weight:700; min-width:44px; text-align:right; }
+  .rank.win { color:var(--ok); }
+  details { margin-top:4px; }
+  summary { cursor:pointer; padding:10px 0; font-size:15px; list-style:none; display:flex; justify-content:space-between; }
+  summary::after { content:"›"; color:var(--sub); transform:rotate(90deg); }
+  details[open] summary::after { transform:rotate(-90deg); }
+  .field { padding:8px 0; }
+  .field .top { display:flex; justify-content:space-between; font-size:14px; margin-bottom:6px; }
+  .field .top b { color:var(--acc); }
+  input[type=range] { width:100%; accent-color:var(--acc); }
+  .switch { display:flex; justify-content:space-between; align-items:center; padding:10px 0; font-size:14px; }
+  .switch input { width:22px; height:22px; accent-color:var(--acc); }
+  .step { display:flex; align-items:center; gap:10px; }
+  .step button { width:34px; height:34px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--ink); font-size:18px; }
   table { width:100%; border-collapse:collapse; font-size:12.5px; }
-  th, td { border-bottom:1px solid var(--line); padding:4px 6px; text-align:right; }
-  th:first-child, td:first-child { text-align:center; }
-  td input[type=number] { width:48px; padding:2px 4px; font-size:12px; }
-  .bar { height:8px; background:var(--acc); border-radius:4px; display:inline-block; vertical-align:middle; }
-  .curve td, .curve th { text-align:center; }
-  .msg { font-size:12.5px; color:var(--warn); margin-top:6px; min-height:16px; }
-  .ok { color:#2b9348; }
-  .grid2 { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:0 12px; }
+  th, td { padding:5px 4px; border-bottom:1px solid var(--line); text-align:center; }
+  td input { width:46px; padding:3px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--ink); font-size:12px; }
+  .bar { height:6px; background:var(--acc); border-radius:3px; display:inline-block; vertical-align:middle; }
+  textarea { width:100%; min-height:150px; font-family:Consolas,monospace; font-size:12.5px; border:1px solid var(--line); border-radius:10px; padding:8px; background:var(--card); color:var(--ink); }
+  .note { font-size:12px; color:var(--sub); line-height:1.5; }
+  .msg { font-size:12.5px; margin-top:6px; min-height:16px; }
+  .ok { color:var(--ok); } .bad { color:var(--warn); }
+  nav { position:fixed; left:0; right:0; bottom:0; background:var(--card); border-top:1px solid var(--line); display:flex; padding-bottom:env(safe-area-inset-bottom); z-index:10; }
+  nav button { flex:1; border:0; background:transparent; color:var(--sub); padding:9px 0 8px; font-size:11.5px; display:flex; flex-direction:column; align-items:center; gap:2px; }
+  nav button .i { font-size:21px; line-height:1; }
+  nav button.on { color:var(--acc); font-weight:700; }
+  .toast { position:fixed; left:50%; bottom:90px; transform:translateX(-50%); background:#1b2232; color:#fff; padding:9px 16px; border-radius:999px; font-size:13px; opacity:0; transition:opacity .2s; pointer-events:none; z-index:20; }
+  .toast.on { opacity:.92; }
+  .draw-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
 </style>
 </head>
 <body>
-<header>
-  <h1>6/45 번호 생성기 <small style="font-size:13px;color:#6b7385">v2</small></h1>
-  <div class="note">최근 당첨 번호는 덜 뽑히게 가중치를 줍니다(로그형, 하한 있음). 실제 추첨은 매 회 독립이라 당첨 확률 자체는 바뀌지 않아요.</div>
-</header>
-<main>
-  <section>
+<div class="app">
+  <header>
+    <h1>번호 뽑기 6/45</h1>
+    <span class="chip" id="dataChip">데이터 확인 중</span>
+  </header>
+
+  <!-- 뽑기 -->
+  <section class="page on" id="p-draw">
     <div class="card">
-      <h2>1. 설정 (뽑기 전에 바꾸기)</h2>
-      <label>집계할 최근 회차 수 N</label>
-      <div class="row"><input type="number" id="N" min="1" max="200" value="10"> 회</div>
-
-      <label>감소 세기 a: <b id="aVal"></b></label>
-      <input type="range" id="a" min="0" max="2" step="0.05" value="0.6">
-
-      <label>가중치 하한 (아무리 많이 나와도 이 아래로 안 내려감): <b id="floorVal"></b></label>
-      <input type="range" id="floor" min="0.05" max="1" step="0.05" value="0.4">
-
-      <label class="row" style="color:var(--ink)"><input type="checkbox" id="bonus"> 보너스 번호도 횟수에 넣기</label>
-
-      <label>게임 수</label>
-      <div class="row"><input type="number" id="games" min="1" max="20" value="5"> 게임</div>
-
-      <label>가중치 곡선 (식: 가중치 = max(하한, 1 ÷ (1 + a × ln(1 + 나온 횟수))))</label>
-      <table class="curve"><thead><tr id="curveH"></tr></thead><tbody><tr id="curveB"></tr></tbody></table>
+      <div class="lbl">몇 게임 뽑을까요?</div>
+      <div class="seg" id="gameSeg"></div>
+      <button class="big" id="drawBtn">번호 뽑기</button>
     </div>
-
-    <div class="card" style="margin-top:14px">
-      <h2>2. 최근 당첨 번호</h2>
-      <div class="note">한 줄에 한 회차: <code>회차 번호6개 [보너스]</code> (공백·쉼표 아무거나). 최신 회차가 위든 아래든 회차 번호로 정렬해서 최근 N개를 씁니다. 동행복권 사이트에서 확인한 번호를 붙여 넣어 주세요.</div>
-      <textarea id="data" placeholder="예) 1200 3 11 19 27 35 42 7">1254 24 33 36 39 41 43 23
-1253 6 12 16 20 32 41 18
-1252 9 19 23 28 33 44 43
-1251 14 18 19 29 40 45 1
-1250 1 5 18 23 27 28 8
-1249 2 11 16 25 34 35 14
-1248 16 18 27 36 38 42 22
-1247 8 14 21 22 42 45 24
-1246 16 22 23 24 27 28 6
-1245 4 5 25 28 32 42 12</textarea>
-      <div class="note">기본 입력: 1245회(2026-10-10)~1254회(2026-12-12), 언론 보도 기준(2026-12-18 검색). 새 회차는 맨 위에 한 줄 추가하세요.</div>
-      <div class="row" style="margin-top:8px">
-        <button id="fetchData">최신 회차 불러오기</button>
-        <button class="ghost" id="saveData">저장</button>
-        <span id="dataInfo" class="note"></span>
-      </div>
-      <div class="msg" id="dataMsg"></div>
+    <div class="card" id="resultCard" style="display:none">
+      <div class="draw-head"><div class="lbl" style="margin:0" id="resultFor"></div><button class="ghost" id="copyAll">전체 복사</button></div>
+      <div id="result"></div>
     </div>
+    <p class="note">최근 당첨 번호일수록 조금 덜 뽑히게 만든 재미용 생성기예요. 실제 추첨은 매번 독립이라 당첨 확률은 달라지지 않아요.</p>
   </section>
 
-  <section>
+  <!-- 저장 -->
+  <section class="page" id="p-saved">
+    <div class="card"><div id="savedList"></div></div>
+  </section>
+
+  <!-- 맞춰보기 -->
+  <section class="page" id="p-check">
     <div class="card">
-      <h2>3. 뽑기</h2>
-      <div class="row"><button id="draw">번호 뽑기</button><button class="ghost" id="copy">복사</button></div>
-      <div id="result" style="margin-top:10px"></div>
+      <div class="lbl" id="checkTitle"></div>
+      <div class="balls" id="checkBalls" style="flex-wrap:wrap"></div>
+    </div>
+    <div class="card"><div id="checkList"></div></div>
+  </section>
+
+  <!-- 설정 -->
+  <section class="page" id="p-set">
+    <div class="card">
+      <div class="field"><div class="top"><span>최근 몇 회차를 볼까요?</span><div class="step"><button data-step="-1">−</button><b id="nVal"></b><button data-step="1">+</button></div></div></div>
+      <div class="field"><div class="top"><span>줄이는 세기</span><b id="aVal"></b></div><input type="range" id="a" min="0" max="2" step="0.05"></div>
+      <div class="field"><div class="top"><span>최소 가중치</span><b id="floorVal"></b></div><input type="range" id="floor" min="0.05" max="1" step="0.05"></div>
+      <label class="switch"><span>보너스 번호도 세기</span><input type="checkbox" id="bonus"></label>
+      <button class="ghost" id="resetSet" style="width:100%;margin-top:6px">기본값으로</button>
     </div>
 
-    <div class="card" style="margin-top:14px">
-      <h2>4. 번호별 가중치·확률</h2>
-      <div class="note">확률 = 첫 번째 공으로 그 번호가 나올 확률. 6개 안에 들 확률은 대략 이 값의 6배 안팎입니다. '수동 배수' 칸으로 번호마다 따로 조정할 수 있어요(1 = 그대로, 0 = 제외).</div>
-      <div class="row" style="margin:8px 0"><button class="ghost" id="resetManual">수동 배수 모두 1로</button></div>
-      <div class="grid2" id="tables"></div>
+    <div class="card">
+      <details>
+        <summary>가중치 곡선</summary>
+        <table><thead><tr id="curveH"></tr></thead><tbody><tr id="curveB"></tr></tbody></table>
+        <p class="note">가중치 = max(최소 가중치, 1 ÷ (1 + 세기 × ln(1 + 나온 횟수)))</p>
+      </details>
+      <details>
+        <summary>번호별 확률·직접 조정</summary>
+        <p class="note">배수 1 = 그대로, 0 = 빼기. 확률은 첫 공으로 그 번호가 나올 확률이에요.</p>
+        <button class="ghost" id="resetManual" style="margin-bottom:6px">배수 모두 1로</button>
+        <table><thead><tr><th>번호</th><th>횟수</th><th>가중치</th><th>배수</th><th>확률</th></tr></thead><tbody id="probBody"></tbody></table>
+      </details>
+      <details>
+        <summary>당첨 번호 데이터</summary>
+        <div class="row" style="margin-bottom:8px"><button class="ghost" id="fetchBtn">최신 회차 불러오기</button><button class="ghost" id="saveData">저장</button></div>
+        <textarea id="data"></textarea>
+        <p class="note">한 줄에 한 회차: 회차 번호6개 보너스. 매주 토요일 밤 자동으로 새 회차가 들어와요.</p>
+        <div class="msg" id="dataMsg"></div>
+      </details>
     </div>
+    <p class="note">이 앱은 동행복권과 관계없는 개인 제작 번호 생성기예요. 재미로만 써 주세요.</p>
   </section>
-</main>
+</div>
+
+<nav>
+  <button class="on" data-p="draw"><span class="i">🎱</span>뽑기</button>
+  <button data-p="saved"><span class="i">☆</span>저장</button>
+  <button data-p="check"><span class="i">✔</span>맞춰보기</button>
+  <button data-p="set"><span class="i">⚙</span>설정</button>
+</nav>
+<div class="toast" id="toast"></div>
 
 <script>
 const $ = id => document.getElementById(id);
-const KEY = "np645_v1";
-// 데이터: GitHub Actions가 매주 토 21:40(KST) 갱신하는 lotto_data.json
+const KEY = "np645_app_v3";
+const DEF = { N: 10, a: 0.6, floor: 0.4, bonus: false, games: 5 };
 const GH_OWNER = "leecj1596-ctrl", GH_REPO = "number-picker-645";
-const DATA_URL = location.protocol.startsWith("http")
-  ? "lotto_data.json"
-  : `https://raw.githubusercontent.com/${GH_OWNER}/${GH_REPO}/main/lotto_data.json`;
+const DATA_URL = location.protocol.startsWith("http") && location.hostname.endsWith("github.io")
+  ? "lotto_data.json" : `https://raw.githubusercontent.com/${GH_OWNER}/${GH_REPO}/main/lotto_data.json`;
 
-async function fetchDraws(silent) {
-  try {
-    const r = await fetch(DATA_URL + "?t=" + Date.now(), { cache: "no-store" });
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    const j = await r.json();
-    const have = new Set(parseDraws().draws.map(d => d.round));
-    const add = j.draws.filter(d => !have.has(d.round))
-      .map(d => `${d.round} ${d.main.join(" ")} ${d.bonus}`);
-    if (add.length) {
-      const cur = $("data").value.trim();
-      $("data").value = add.join("\n") + (cur ? "\n" + cur : "");
-      save();
-    }
-    compute();
-    const latest = Math.max(...j.draws.map(d => d.round));
-    $("dataMsg").innerHTML = `<span class="ok">${add.length ? add.length + "회차 추가" : "이미 최신"} · 서버 최신 ${latest}회 (${j.updated} 갱신)</span>`;
-  } catch (e) {
-    if (!silent) $("dataMsg").textContent = "불러오지 못했어요(" + e.message + "). 번호를 직접 붙여 넣어도 돼요.";
-  }
-}
-let manual = Array(46).fill(1);
+let st = { ...DEF, data: "", manual: Array(46).fill(1), saved: [] };
+let last = [];
 
-function load() {
-  try {
-    const s = JSON.parse(localStorage.getItem(KEY) || "{}");
-    if (s.N) $("N").value = s.N;
-    if (s.a != null) $("a").value = s.a;
-    if (s.floor != null) $("floor").value = s.floor;
-    if (s.bonus != null) $("bonus").checked = s.bonus;
-    if (s.games) $("games").value = s.games;
-    if (s.data) $("data").value = s.data;
-    if (Array.isArray(s.manual) && s.manual.length === 46) manual = s.manual;
-  } catch (e) {}
-}
-function save() {
-  localStorage.setItem(KEY, JSON.stringify({
-    N: +$("N").value, a: +$("a").value, floor: +$("floor").value, bonus: $("bonus").checked,
-    games: +$("games").value, data: $("data").value, manual
-  }));
-}
+function load() { try { st = { ...st, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch (e) {} if (!Array.isArray(st.manual) || st.manual.length !== 46) st.manual = Array(46).fill(1); }
+function save() { localStorage.setItem(KEY, JSON.stringify(st)); }
+function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("on"), 1400); }
 
-function parseDraws() {
-  const lines = $("data").value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-  const draws = [], bad = [];
-  lines.forEach((l, i) => {
-    const n = l.split(/[\s,\/]+/).filter(Boolean).map(Number);
-    if (n.length < 7 || n.some(x => !Number.isInteger(x))) { bad.push(i + 1); return; }
-    const round = n[0], main = n.slice(1, 7), bonus = n.length >= 8 ? n[7] : null;
-    const nums = bonus ? [...main, bonus] : main;
-    if (nums.some(x => x < 1 || x > 45) || new Set(nums).size !== nums.length) { bad.push(i + 1); return; }
-    draws.push({ round, main, bonus });
+function parseDraws(text) {
+  const out = [];
+  (text || "").split(/\r?\n/).forEach(l => {
+    const n = l.trim().split(/[\s,\/]+/).filter(Boolean).map(Number);
+    if (n.length < 7 || n.some(x => !Number.isInteger(x))) return;
+    const main = n.slice(1, 7), bonus = n.length >= 8 ? n[7] : null;
+    const all = bonus ? [...main, bonus] : main;
+    if (all.some(x => x < 1 || x > 45) || new Set(all).size !== all.length) return;
+    out.push({ round: n[0], main, bonus });
   });
-  draws.sort((x, y) => y.round - x.round);
-  return { draws, bad };
+  return out.sort((x, y) => y.round - x.round);
 }
+const draws = () => parseDraws(st.data);
 
-function weightOf(c, a, floor) { return Math.max(floor, 1 / (1 + a * Math.log(1 + c))); }
-
-function compute() {
-  const N = Math.max(1, +$("N").value || 10), a = +$("a").value, floor = +$("floor").value;
-  const useBonus = $("bonus").checked;
-  const { draws, bad } = parseDraws();
-  const used = draws.slice(0, N);
-  const cnt = Array(46).fill(0);
-  used.forEach(d => { d.main.forEach(x => cnt[x]++); if (useBonus && d.bonus) cnt[d.bonus]++; });
+const weightOf = (c, a, f) => Math.max(f, 1 / (1 + a * Math.log(1 + c)));
+function weights() {
+  const used = draws().slice(0, st.N), cnt = Array(46).fill(0);
+  used.forEach(d => { d.main.forEach(x => cnt[x]++); if (st.bonus && d.bonus) cnt[d.bonus]++; });
   const w = Array(46).fill(0);
-  for (let k = 1; k <= 45; k++) w[k] = weightOf(cnt[k], a, floor) * Math.max(0, manual[k]);
-  const sum = w.reduce((s, x) => s + x, 0);
-
-  $("aVal").textContent = a.toFixed(2);
-  $("floorVal").textContent = floor.toFixed(2);
-  $("dataInfo").textContent = draws.length
-    ? `입력 ${draws.length}회차 중 최근 ${used.length}회차 사용 (${used[used.length - 1].round}~${used[0].round}회)`
-    : "입력된 회차 없음 → 모든 번호 같은 가중치";
-  $("dataMsg").textContent = (bad.length ? `읽지 못한 줄: ${bad.join(", ")} (번호 6개+회차, 1~45, 중복 없음 확인)` : "")
-    + (draws.length && draws.length < N ? `  입력 회차(${draws.length})가 N(${N})보다 적어요.` : "");
-
-  // 곡선 표
-  let h = "<th>나온 횟수</th>", b = "<th>가중치</th>";
-  for (let c = 0; c <= 6; c++) { h += `<th>${c}</th>`; b += `<td>${weightOf(c, a, floor).toFixed(2)}</td>`; }
-  $("curveH").innerHTML = h; $("curveB").innerHTML = b;
-
-  // 번호 표
-  const maxP = Math.max(...w.slice(1)) / (sum || 1);
-  let parts = ["", "", ""];
-  for (let k = 1; k <= 45; k++) {
-    const p = sum ? w[k] / sum : 0;
-    const col = k <= 15 ? 0 : k <= 30 ? 1 : 2;
-    parts[col] += `<tr><td>${k}</td><td>${cnt[k]}</td><td>${(w[k]).toFixed(2)}</td>
-      <td><input type="number" step="0.1" min="0" value="${manual[k]}" data-k="${k}"></td>
-      <td>${(p * 100).toFixed(2)}% <span class="bar" style="width:${maxP ? Math.round(p / maxP * 40) : 0}px"></span></td></tr>`;
-  }
-  const head = "<tr><th>번호</th><th>횟수</th><th>가중치</th><th>수동 배수</th><th>확률</th></tr>";
-  $("tables").innerHTML = parts.map(x => `<table><thead>${head}</thead><tbody>${x}</tbody></table>`).join("");
-  document.querySelectorAll("#tables input").forEach(inp => inp.addEventListener("change", e => {
-    const k = +e.target.dataset.k; const v = parseFloat(e.target.value);
-    manual[k] = isFinite(v) && v >= 0 ? v : 1; save(); compute();
-  }));
-  return w;
+  for (let k = 1; k <= 45; k++) w[k] = weightOf(cnt[k], st.a, st.floor) * Math.max(0, st.manual[k]);
+  return { w, cnt, used };
 }
-
 function rand01() { const u = new Uint32Array(1); crypto.getRandomValues(u); return u[0] / 4294967296; }
-
 function pickSix(w) {
   const pool = []; for (let k = 1; k <= 45; k++) if (w[k] > 0) pool.push([k, w[k]]);
   if (pool.length < 6) return null;
   const out = [];
   for (let i = 0; i < 6; i++) {
-    const total = pool.reduce((s, x) => s + x[1], 0);
-    let r = rand01() * total, j = 0;
+    let r = rand01() * pool.reduce((s, x) => s + x[1], 0), j = 0;
     while (j < pool.length - 1 && r >= pool[j][1]) { r -= pool[j][1]; j++; }
     out.push(pool[j][0]); pool.splice(j, 1);
   }
   return out.sort((x, y) => x - y);
 }
+const bc = n => n <= 10 ? "b1" : n <= 20 ? "b2" : n <= 30 ? "b3" : n <= 40 ? "b4" : "b5";
+const ballsHtml = (s, cls = "", hit) => s.map(n => `<div class="ball ${bc(n)} ${cls} ${hit ? (hit.has(n) ? "hit" : "dim") : ""}">${n}</div>`).join("");
+const nextRound = () => { const d = draws(); return d.length ? d[0].round + 1 : null; };
+const key = s => s.join("-");
 
-function ballClass(n) { return n <= 10 ? "b1" : n <= 20 ? "b2" : n <= 30 ? "b3" : n <= 40 ? "b4" : "b5"; }
-
-let lastGames = [];
-function draw() {
-  save();
-  const w = compute();
-  const g = Math.min(20, Math.max(1, +$("games").value || 5));
-  lastGames = [];
-  let html = "";
-  for (let i = 0; i < g; i++) {
-    const s = pickSix(w);
-    if (!s) { html = `<div class="msg">가중치가 0보다 큰 번호가 6개 미만이에요. 수동 배수를 확인해 주세요.</div>`; break; }
-    lastGames.push(s);
-    html += `<div class="game"><span class="tag">${String.fromCharCode(65 + i)}</span><div class="balls">${s.map(n => `<div class="ball ${ballClass(n)}">${n}</div>`).join("")}</div></div>`;
-  }
-  $("result").innerHTML = html;
+// 뽑기
+function renderSeg() {
+  $("gameSeg").innerHTML = [1, 2, 3, 4, 5].map(g => `<button class="${g === st.games ? "on" : ""}" data-g="${g}">${g}</button>`).join("");
+}
+function drawNow() {
+  const { w } = weights(); last = [];
+  for (let i = 0; i < st.games; i++) { const s = pickSix(w); if (!s) { toast("뽑을 번호가 6개보다 적어요(설정 확인)"); return; } last.push(s); }
+  renderResult();
+}
+function renderResult() {
+  if (!last.length) { $("resultCard").style.display = "none"; return; }
+  const nr = nextRound(), saved = new Set(st.saved.map(x => key(x.nums)));
+  $("resultFor").textContent = nr ? `${nr}회용` : "뽑은 번호";
+  $("result").innerHTML = last.map((s, i) => `<div class="set"><span class="tag">${"ABCDE"[i]}</span><div class="balls">${ballsHtml(s)}</div>
+    <button class="icon ${saved.has(key(s)) ? "on" : ""}" data-save="${i}">${saved.has(key(s)) ? "★" : "☆"}</button></div>`).join("");
+  $("resultCard").style.display = "block";
 }
 
-["N", "a", "floor", "bonus", "games"].forEach(id => $(id).addEventListener("input", () => { save(); compute(); }));
-$("data").addEventListener("input", () => compute());
-$("saveData").addEventListener("click", () => { save(); compute(); $("dataMsg").innerHTML = '<span class="ok">저장했어요.</span>'; });
-$("draw").addEventListener("click", draw);
-$("fetchData").addEventListener("click", () => fetchDraws(false));
-$("copy").addEventListener("click", () => {
-  if (!lastGames.length) return;
-  navigator.clipboard.writeText(lastGames.map((s, i) => `${String.fromCharCode(65 + i)}: ${s.join(" ")}`).join("\n"));
-});
-$("resetManual").addEventListener("click", () => { manual = Array(46).fill(1); save(); compute(); });
+// 저장
+function renderSaved() {
+  if (!st.saved.length) { $("savedList").innerHTML = `<div class="empty">뽑기 화면에서 ☆를 누르면 여기에 저장돼요.</div>`; return; }
+  $("savedList").innerHTML = st.saved.map((x, i) => `<div class="set"><div style="flex:1"><div class="note">${x.round ? x.round + "회용 · " : ""}${x.at}</div><div class="balls" style="margin-top:4px">${ballsHtml(x.nums, "sm")}</div></div>
+    <button class="icon" data-del="${i}">🗑</button></div>`).join("");
+}
 
-load(); compute(); fetchDraws(true);
+// 맞춰보기
+function rankOf(nums, d) {
+  const m = nums.filter(n => d.main.includes(n)).length, b = d.bonus && nums.includes(d.bonus);
+  return m === 6 ? "1등" : m === 5 && b ? "2등" : m === 5 ? "3등" : m === 4 ? "4등" : m === 3 ? "5등" : `${m}개`;
+}
+function renderCheck() {
+  const d = draws()[0];
+  if (!d) { $("checkTitle").textContent = "당첨 번호 데이터가 없어요"; $("checkBalls").innerHTML = ""; $("checkList").innerHTML = ""; return; }
+  $("checkTitle").textContent = `${d.round}회 당첨 번호`;
+  $("checkBalls").innerHTML = ballsHtml(d.main) + (d.bonus ? `<span style="align-self:center;color:var(--sub)">+</span>${ballsHtml([d.bonus])}` : "");
+  const mine = st.saved.filter(x => !x.round || x.round === d.round);
+  const wait = st.saved.filter(x => x.round && x.round > d.round).length;
+  const waitNote = wait ? `<p class="note" style="margin:8px 0 0">다음 회차용 ${wait}개는 추첨 뒤 여기서 확인할 수 있어요.</p>` : "";
+  if (!mine.length) { $("checkList").innerHTML = `<div class="empty">${d.round}회용으로 저장한 번호가 없어요.</div>` + waitNote; return; }
+  const hit = new Set([...d.main]);
+  $("checkList").innerHTML = mine.map(x => { const r = rankOf(x.nums, d);
+    return `<div class="set"><div class="balls">${ballsHtml(x.nums, "sm", hit)}</div><span class="rank ${r.endsWith("등") ? "win" : ""}">${r}</span></div>`; }).join("") + waitNote;
+}
+
+// 설정
+function renderSet() {
+  $("nVal").textContent = st.N + "회"; $("a").value = st.a; $("aVal").textContent = (+st.a).toFixed(2);
+  $("floor").value = st.floor; $("floorVal").textContent = (+st.floor).toFixed(2); $("bonus").checked = st.bonus;
+  if (document.activeElement !== $("data")) $("data").value = st.data;
+  let h = "<th>횟수</th>", b = "<th>가중치</th>";
+  for (let c = 0; c <= 5; c++) { h += `<th>${c}</th>`; b += `<td>${weightOf(c, st.a, st.floor).toFixed(2)}</td>`; }
+  $("curveH").innerHTML = h; $("curveB").innerHTML = b;
+  const { w, cnt } = weights(), sum = w.reduce((s, x) => s + x, 0) || 1, mx = Math.max(...w.slice(1)) / sum;
+  let rows = "";
+  for (let k = 1; k <= 45; k++) { const p = w[k] / sum;
+    rows += `<tr><td>${k}</td><td>${cnt[k]}</td><td>${w[k].toFixed(2)}</td><td><input type="number" step="0.1" min="0" value="${st.manual[k]}" data-k="${k}"></td><td>${(p * 100).toFixed(1)}% <span class="bar" style="width:${mx ? Math.round(p / mx * 28) : 0}px"></span></td></tr>`; }
+  $("probBody").innerHTML = rows;
+}
+function updateChip() {
+  const d = draws(); $("dataChip").textContent = d.length ? `${d[0].round}회까지 반영` : "당첨 번호 없음";
+}
+async function fetchDraws(silent) {
+  try {
+    const r = await fetch(DATA_URL + "?t=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const j = await r.json();
+    const have = new Set(draws().map(d => d.round));
+    const add = j.draws.filter(d => !have.has(d.round)).map(d => `${d.round} ${d.main.join(" ")} ${d.bonus}`);
+    if (add.length) { st.data = add.join("\n") + (st.data.trim() ? "\n" + st.data.trim() : ""); save(); }
+    $("dataMsg").innerHTML = `<span class="ok">${add.length ? add.length + "회차 추가" : "이미 최신"} (${j.updated} 갱신)</span>`;
+    if (!silent && add.length) toast(`${add.length}회차 추가했어요`);
+  } catch (e) { if (!silent) $("dataMsg").innerHTML = `<span class="bad">불러오지 못했어요. 인터넷 연결을 확인해 주세요.</span>`; }
+  updateChip(); renderAll();
+}
+
+function renderAll() { renderSeg(); renderResult(); renderSaved(); renderCheck(); renderSet(); updateChip(); }
+
+// 이벤트
+document.querySelector("nav").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".page").forEach(p => p.classList.toggle("on", p.id === "p-" + b.dataset.p));
+  window.scrollTo(0, 0); renderAll();
+});
+$("gameSeg").addEventListener("click", e => { const g = e.target.dataset.g; if (g) { st.games = +g; save(); renderSeg(); } });
+$("drawBtn").addEventListener("click", drawNow);
+$("result").addEventListener("click", e => {
+  const i = e.target.dataset.save; if (i == null) return;
+  const s = last[+i], k = key(s), at = st.saved.findIndex(x => key(x.nums) === k);
+  if (at >= 0) { st.saved.splice(at, 1); toast("저장 취소"); }
+  else { const d = new Date(); st.saved.unshift({ nums: s, round: nextRound(), at: `${d.getMonth() + 1}/${d.getDate()}` }); toast("저장했어요"); }
+  save(); renderResult();
+});
+$("copyAll").addEventListener("click", () => {
+  navigator.clipboard.writeText(last.map((s, i) => `${"ABCDE"[i]}: ${s.join(" ")}`).join("\n")).then(() => toast("복사했어요"));
+});
+$("savedList").addEventListener("click", e => { const i = e.target.dataset.del; if (i == null) return; st.saved.splice(+i, 1); save(); renderSaved(); });
+document.querySelectorAll("[data-step]").forEach(b => b.addEventListener("click", () => { st.N = Math.min(52, Math.max(1, st.N + +b.dataset.step)); save(); renderSet(); }));
+$("a").addEventListener("input", e => { st.a = +e.target.value; save(); renderSet(); });
+$("floor").addEventListener("input", e => { st.floor = +e.target.value; save(); renderSet(); });
+$("bonus").addEventListener("change", e => { st.bonus = e.target.checked; save(); renderSet(); });
+$("resetSet").addEventListener("click", () => { Object.assign(st, { N: DEF.N, a: DEF.a, floor: DEF.floor, bonus: DEF.bonus }); save(); renderSet(); toast("기본값으로 돌렸어요"); });
+$("resetManual").addEventListener("click", () => { st.manual = Array(46).fill(1); save(); renderSet(); });
+$("probBody").addEventListener("change", e => { const k = +e.target.dataset.k; if (!k) return; const v = parseFloat(e.target.value); st.manual[k] = isFinite(v) && v >= 0 ? v : 1; save(); renderSet(); });
+$("fetchBtn").addEventListener("click", () => fetchDraws(false));
+$("saveData").addEventListener("click", () => { st.data = $("data").value; save(); updateChip(); renderAll(); $("dataMsg").innerHTML = '<span class="ok">저장했어요</span>'; });
+
+load(); renderAll(); fetchDraws(true);
 </script>
 </body>
 </html>
