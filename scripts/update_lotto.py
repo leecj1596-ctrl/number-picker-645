@@ -2,7 +2,9 @@
 
 Finds the next missing round(s) with the Naver News Search API and appends a draw
 only when 2+ articles from different sites report the same 6 numbers + bonus.
-Keys come from env NAVER_CLIENT_ID / NAVER_CLIENT_SECRET (GitHub Secrets) and are never printed.
+Keys come from env NAVER_HUB_CLIENT_ID / NAVER_HUB_CLIENT_SECRET (NAVER API HUB, GitHub Secrets),
+or NAVER_CLIENT_ID / NAVER_CLIENT_SECRET (developers.naver.com). Keys are never printed.
+Test without writing: python scripts/update_lotto.py --test 1254
 Exit code 0 = nothing to do or updated, 2 = sources disagree / not found (workflow shows a warning).
 """
 import datetime as dt
@@ -18,16 +20,22 @@ from pathlib import Path
 
 DATA = Path(__file__).resolve().parent.parent / "lotto_data.json"
 KST = dt.timezone(dt.timedelta(hours=9))
-API = "https://openapi.naver.com/v1/search/news.json"
+HUB_API = "https://naverapihub.apigw.ntruss.com/search/v1/news"
+DEV_API = "https://openapi.naver.com/v1/search/news.json"
 MAX_ROUNDS_PER_RUN = 3
 
 
 def search(query):
+    q = urllib.parse.urlencode({"query": query, "display": 50, "sort": "date"})
+    hid, hsec = os.environ.get("NAVER_HUB_CLIENT_ID"), os.environ.get("NAVER_HUB_CLIENT_SECRET")
     cid, sec = os.environ.get("NAVER_CLIENT_ID"), os.environ.get("NAVER_CLIENT_SECRET")
-    if not cid or not sec:
-        sys.exit("NAVER_CLIENT_ID / NAVER_CLIENT_SECRET not set")
-    url = API + "?" + urllib.parse.urlencode({"query": query, "display": 50, "sort": "date"})
-    req = urllib.request.Request(url, headers={"X-Naver-Client-Id": cid, "X-Naver-Client-Secret": sec})
+    if hid and hsec:
+        url, headers = HUB_API + "?" + q, {"X-NCP-APIGW-API-KEY-ID": hid, "X-NCP-APIGW-API-KEY": hsec}
+    elif cid and sec:
+        url, headers = DEV_API + "?" + q, {"X-Naver-Client-Id": cid, "X-Naver-Client-Secret": sec}
+    else:
+        sys.exit("no Naver search key in env")
+    req = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(req, timeout=20) as r:
         return json.loads(r.read().decode("utf-8")).get("items", [])
 
@@ -84,6 +92,11 @@ def find_round(rnd):
 
 
 def main():
+    if len(sys.argv) == 3 and sys.argv[1] == "--test":
+        rnd = int(sys.argv[2])
+        res, why = find_round(rnd)
+        print(f"test round {rnd}: {why}", res[0] if res else "", len(res[1]) if res else 0, "links")
+        sys.exit(0 if res else 2)
     data = json.loads(DATA.read_text(encoding="utf-8"))
     draws = data["draws"]
     latest = max(draws, key=lambda d: d["round"])
