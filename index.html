@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6/45 번호 생성기</title>
+<!-- 작성: Code · 2026-12-18 · v1 로그형 가중치(CJ) · v2 최신 회차 불러오기(GitHub Actions json) -->
+<style>
+  :root { --bg:#f6f7fb; --card:#fff; --ink:#1d2433; --sub:#6b7385; --line:#e3e6ee; --acc:#2f6fed; --warn:#c2410c; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Pretendard","Malgun Gothic",system-ui,sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:18px 20px 8px; }
+  h1 { margin:0; font-size:22px; }
+  .note { color:var(--sub); font-size:13px; margin-top:4px; }
+  main { display:grid; gap:14px; padding:12px 20px 40px; max-width:1100px; margin:0 auto; grid-template-columns:1fr; }
+  @media (min-width:900px){ main { grid-template-columns: 380px 1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; }
+  .card h2 { margin:0 0 10px; font-size:16px; }
+  label { display:block; font-size:13px; color:var(--sub); margin:10px 0 4px; }
+  input[type=number] { width:90px; padding:6px 8px; border:1px solid var(--line); border-radius:8px; font-size:14px; }
+  input[type=range] { width:100%; }
+  textarea { width:100%; min-height:170px; font-family:Consolas,monospace; font-size:12.5px; border:1px solid var(--line); border-radius:8px; padding:8px; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  button { background:var(--acc); color:#fff; border:0; border-radius:10px; padding:10px 16px; font-size:15px; cursor:pointer; }
+  button.ghost { background:#eef2fb; color:var(--acc); }
+  .balls { display:flex; gap:8px; margin:8px 0; flex-wrap:wrap; }
+  .ball { width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700; color:#fff; font-size:15px; }
+  .b1{background:#e6a700}.b2{background:#2f6fed}.b3{background:#d9480f}.b4{background:#6b7385}.b5{background:#2b9348}
+  .game { display:flex; align-items:center; gap:10px; border-bottom:1px dashed var(--line); padding:4px 0; }
+  .game .tag { width:22px; color:var(--sub); font-size:13px; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  th, td { border-bottom:1px solid var(--line); padding:4px 6px; text-align:right; }
+  th:first-child, td:first-child { text-align:center; }
+  td input[type=number] { width:48px; padding:2px 4px; font-size:12px; }
+  .bar { height:8px; background:var(--acc); border-radius:4px; display:inline-block; vertical-align:middle; }
+  .curve td, .curve th { text-align:center; }
+  .msg { font-size:12.5px; color:var(--warn); margin-top:6px; min-height:16px; }
+  .ok { color:#2b9348; }
+  .grid2 { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:0 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>6/45 번호 생성기 <small style="font-size:13px;color:#6b7385">v2</small></h1>
+  <div class="note">최근 당첨 번호는 덜 뽑히게 가중치를 줍니다(로그형, 하한 있음). 실제 추첨은 매 회 독립이라 당첨 확률 자체는 바뀌지 않아요.</div>
+</header>
+<main>
+  <section>
+    <div class="card">
+      <h2>1. 설정 (뽑기 전에 바꾸기)</h2>
+      <label>집계할 최근 회차 수 N</label>
+      <div class="row"><input type="number" id="N" min="1" max="200" value="10"> 회</div>
+
+      <label>감소 세기 a: <b id="aVal"></b></label>
+      <input type="range" id="a" min="0" max="2" step="0.05" value="0.6">
+
+      <label>가중치 하한 (아무리 많이 나와도 이 아래로 안 내려감): <b id="floorVal"></b></label>
+      <input type="range" id="floor" min="0.05" max="1" step="0.05" value="0.4">
+
+      <label class="row" style="color:var(--ink)"><input type="checkbox" id="bonus"> 보너스 번호도 횟수에 넣기</label>
+
+      <label>게임 수</label>
+      <div class="row"><input type="number" id="games" min="1" max="20" value="5"> 게임</div>
+
+      <label>가중치 곡선 (식: 가중치 = max(하한, 1 ÷ (1 + a × ln(1 + 나온 횟수))))</label>
+      <table class="curve"><thead><tr id="curveH"></tr></thead><tbody><tr id="curveB"></tr></tbody></table>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2>2. 최근 당첨 번호</h2>
+      <div class="note">한 줄에 한 회차: <code>회차 번호6개 [보너스]</code> (공백·쉼표 아무거나). 최신 회차가 위든 아래든 회차 번호로 정렬해서 최근 N개를 씁니다. 동행복권 사이트에서 확인한 번호를 붙여 넣어 주세요.</div>
+      <textarea id="data" placeholder="예) 1200 3 11 19 27 35 42 7">1254 24 33 36 39 41 43 23
+1253 6 12 16 20 32 41 18
+1252 9 19 23 28 33 44 43
+1251 14 18 19 29 40 45 1
+1250 1 5 18 23 27 28 8
+1249 2 11 16 25 34 35 14
+1248 16 18 27 36 38 42 22
+1247 8 14 21 22 42 45 24
+1246 16 22 23 24 27 28 6
+1245 4 5 25 28 32 42 12</textarea>
+      <div class="note">기본 입력: 1245회(2026-10-10)~1254회(2026-12-12), 언론 보도 기준(2026-12-18 검색). 새 회차는 맨 위에 한 줄 추가하세요.</div>
+      <div class="row" style="margin-top:8px">
+        <button id="fetchData">최신 회차 불러오기</button>
+        <button class="ghost" id="saveData">저장</button>
+        <span id="dataInfo" class="note"></span>
+      </div>
+      <div class="msg" id="dataMsg"></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="card">
+      <h2>3. 뽑기</h2>
+      <div class="row"><button id="draw">번호 뽑기</button><button class="ghost" id="copy">복사</button></div>
+      <div id="result" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2>4. 번호별 가중치·확률</h2>
+      <div class="note">확률 = 첫 번째 공으로 그 번호가 나올 확률. 6개 안에 들 확률은 대략 이 값의 6배 안팎입니다. '수동 배수' 칸으로 번호마다 따로 조정할 수 있어요(1 = 그대로, 0 = 제외).</div>
+      <div class="row" style="margin:8px 0"><button class="ghost" id="resetManual">수동 배수 모두 1로</button></div>
+      <div class="grid2" id="tables"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const KEY = "np645_v1";
+// 데이터: GitHub Actions가 매주 토 21:40(KST) 갱신하는 lotto_data.json
+const GH_OWNER = "leecj1596-ctrl", GH_REPO = "number-picker-645";
+const DATA_URL = location.protocol.startsWith("http")
+  ? "lotto_data.json"
+  : `https://raw.githubusercontent.com/${GH_OWNER}/${GH_REPO}/main/lotto_data.json`;
+
+async function fetchDraws(silent) {
+  try {
+    const r = await fetch(DATA_URL + "?t=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const j = await r.json();
+    const have = new Set(parseDraws().draws.map(d => d.round));
+    const add = j.draws.filter(d => !have.has(d.round))
+      .map(d => `${d.round} ${d.main.join(" ")} ${d.bonus}`);
+    if (add.length) {
+      const cur = $("data").value.trim();
+      $("data").value = add.join("\n") + (cur ? "\n" + cur : "");
+      save();
+    }
+    compute();
+    const latest = Math.max(...j.draws.map(d => d.round));
+    $("dataMsg").innerHTML = `<span class="ok">${add.length ? add.length + "회차 추가" : "이미 최신"} · 서버 최신 ${latest}회 (${j.updated} 갱신)</span>`;
+  } catch (e) {
+    if (!silent) $("dataMsg").textContent = "불러오지 못했어요(" + e.message + "). 번호를 직접 붙여 넣어도 돼요.";
+  }
+}
+let manual = Array(46).fill(1);
+
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) || "{}");
+    if (s.N) $("N").value = s.N;
+    if (s.a != null) $("a").value = s.a;
+    if (s.floor != null) $("floor").value = s.floor;
+    if (s.bonus != null) $("bonus").checked = s.bonus;
+    if (s.games) $("games").value = s.games;
+    if (s.data) $("data").value = s.data;
+    if (Array.isArray(s.manual) && s.manual.length === 46) manual = s.manual;
+  } catch (e) {}
+}
+function save() {
+  localStorage.setItem(KEY, JSON.stringify({
+    N: +$("N").value, a: +$("a").value, floor: +$("floor").value, bonus: $("bonus").checked,
+    games: +$("games").value, data: $("data").value, manual
+  }));
+}
+
+function parseDraws() {
+  const lines = $("data").value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const draws = [], bad = [];
+  lines.forEach((l, i) => {
+    const n = l.split(/[\s,\/]+/).filter(Boolean).map(Number);
+    if (n.length < 7 || n.some(x => !Number.isInteger(x))) { bad.push(i + 1); return; }
+    const round = n[0], main = n.slice(1, 7), bonus = n.length >= 8 ? n[7] : null;
+    const nums = bonus ? [...main, bonus] : main;
+    if (nums.some(x => x < 1 || x > 45) || new Set(nums).size !== nums.length) { bad.push(i + 1); return; }
+    draws.push({ round, main, bonus });
+  });
+  draws.sort((x, y) => y.round - x.round);
+  return { draws, bad };
+}
+
+function weightOf(c, a, floor) { return Math.max(floor, 1 / (1 + a * Math.log(1 + c))); }
+
+function compute() {
+  const N = Math.max(1, +$("N").value || 10), a = +$("a").value, floor = +$("floor").value;
+  const useBonus = $("bonus").checked;
+  const { draws, bad } = parseDraws();
+  const used = draws.slice(0, N);
+  const cnt = Array(46).fill(0);
+  used.forEach(d => { d.main.forEach(x => cnt[x]++); if (useBonus && d.bonus) cnt[d.bonus]++; });
+  const w = Array(46).fill(0);
+  for (let k = 1; k <= 45; k++) w[k] = weightOf(cnt[k], a, floor) * Math.max(0, manual[k]);
+  const sum = w.reduce((s, x) => s + x, 0);
+
+  $("aVal").textContent = a.toFixed(2);
+  $("floorVal").textContent = floor.toFixed(2);
+  $("dataInfo").textContent = draws.length
+    ? `입력 ${draws.length}회차 중 최근 ${used.length}회차 사용 (${used[used.length - 1].round}~${used[0].round}회)`
+    : "입력된 회차 없음 → 모든 번호 같은 가중치";
+  $("dataMsg").textContent = (bad.length ? `읽지 못한 줄: ${bad.join(", ")} (번호 6개+회차, 1~45, 중복 없음 확인)` : "")
+    + (draws.length && draws.length < N ? `  입력 회차(${draws.length})가 N(${N})보다 적어요.` : "");
+
+  // 곡선 표
+  let h = "<th>나온 횟수</th>", b = "<th>가중치</th>";
+  for (let c = 0; c <= 6; c++) { h += `<th>${c}</th>`; b += `<td>${weightOf(c, a, floor).toFixed(2)}</td>`; }
+  $("curveH").innerHTML = h; $("curveB").innerHTML = b;
+
+  // 번호 표
+  const maxP = Math.max(...w.slice(1)) / (sum || 1);
+  let parts = ["", "", ""];
+  for (let k = 1; k <= 45; k++) {
+    const p = sum ? w[k] / sum : 0;
+    const col = k <= 15 ? 0 : k <= 30 ? 1 : 2;
+    parts[col] += `<tr><td>${k}</td><td>${cnt[k]}</td><td>${(w[k]).toFixed(2)}</td>
+      <td><input type="number" step="0.1" min="0" value="${manual[k]}" data-k="${k}"></td>
+      <td>${(p * 100).toFixed(2)}% <span class="bar" style="width:${maxP ? Math.round(p / maxP * 40) : 0}px"></span></td></tr>`;
+  }
+  const head = "<tr><th>번호</th><th>횟수</th><th>가중치</th><th>수동 배수</th><th>확률</th></tr>";
+  $("tables").innerHTML = parts.map(x => `<table><thead>${head}</thead><tbody>${x}</tbody></table>`).join("");
+  document.querySelectorAll("#tables input").forEach(inp => inp.addEventListener("change", e => {
+    const k = +e.target.dataset.k; const v = parseFloat(e.target.value);
+    manual[k] = isFinite(v) && v >= 0 ? v : 1; save(); compute();
+  }));
+  return w;
+}
+
+function rand01() { const u = new Uint32Array(1); crypto.getRandomValues(u); return u[0] / 4294967296; }
+
+function pickSix(w) {
+  const pool = []; for (let k = 1; k <= 45; k++) if (w[k] > 0) pool.push([k, w[k]]);
+  if (pool.length < 6) return null;
+  const out = [];
+  for (let i = 0; i < 6; i++) {
+    const total = pool.reduce((s, x) => s + x[1], 0);
+    let r = rand01() * total, j = 0;
+    while (j < pool.length - 1 && r >= pool[j][1]) { r -= pool[j][1]; j++; }
+    out.push(pool[j][0]); pool.splice(j, 1);
+  }
+  return out.sort((x, y) => x - y);
+}
+
+function ballClass(n) { return n <= 10 ? "b1" : n <= 20 ? "b2" : n <= 30 ? "b3" : n <= 40 ? "b4" : "b5"; }
+
+let lastGames = [];
+function draw() {
+  save();
+  const w = compute();
+  const g = Math.min(20, Math.max(1, +$("games").value || 5));
+  lastGames = [];
+  let html = "";
+  for (let i = 0; i < g; i++) {
+    const s = pickSix(w);
+    if (!s) { html = `<div class="msg">가중치가 0보다 큰 번호가 6개 미만이에요. 수동 배수를 확인해 주세요.</div>`; break; }
+    lastGames.push(s);
+    html += `<div class="game"><span class="tag">${String.fromCharCode(65 + i)}</span><div class="balls">${s.map(n => `<div class="ball ${ballClass(n)}">${n}</div>`).join("")}</div></div>`;
+  }
+  $("result").innerHTML = html;
+}
+
+["N", "a", "floor", "bonus", "games"].forEach(id => $(id).addEventListener("input", () => { save(); compute(); }));
+$("data").addEventListener("input", () => compute());
+$("saveData").addEventListener("click", () => { save(); compute(); $("dataMsg").innerHTML = '<span class="ok">저장했어요.</span>'; });
+$("draw").addEventListener("click", draw);
+$("fetchData").addEventListener("click", () => fetchDraws(false));
+$("copy").addEventListener("click", () => {
+  if (!lastGames.length) return;
+  navigator.clipboard.writeText(lastGames.map((s, i) => `${String.fromCharCode(65 + i)}: ${s.join(" ")}`).join("\n"));
+});
+$("resetManual").addEventListener("click", () => { manual = Array(46).fill(1); save(); compute(); });
+
+load(); compute(); fetchDraws(true);
+</script>
+</body>
+</html>
