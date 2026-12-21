@@ -109,6 +109,18 @@
   <!-- 설정 -->
   <section class="page" id="p-set">
     <div class="card">
+      <div class="field"><div class="top"><span>기준 회차</span><b id="baseNow"></b></div>
+        <div class="row"><input type="number" id="baseIn" inputmode="numeric" placeholder="비우면 최신" style="flex:1;min-width:0;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:15px">
+        <button class="ghost" id="baseApply" style="white-space:nowrap">적용</button><button class="ghost" id="baseLatest" style="white-space:nowrap">최신</button></div>
+        <p class="note">이 회차부터 거꾸로 '최근 몇 회차'만큼 세어서 가중치를 계산해요.</p></div>
+      <div class="field" style="margin-top:10px"><div class="top"><span>최신 회차 직접 넣기</span></div>
+        <div class="row"><input type="number" id="addRound" inputmode="numeric" placeholder="회차" style="width:86px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:15px">
+        <input type="text" id="addNums" inputmode="numeric" placeholder="번호 6개 + 보너스 (띄어쓰기)" style="flex:1;min-width:0;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:15px">
+        <button class="ghost" id="addApply" style="white-space:nowrap">적용</button></div>
+        <p class="note">자동으로 아직 안 들어온 회차를 바로 넣을 때 써요. 같은 회차가 있으면 새 번호로 바꿔요.</p>
+        <div class="msg" id="addMsg"></div></div>
+    </div>
+    <div class="card">
       <div class="field"><div class="top"><span>최근 몇 회차를 볼까요?</span><div class="step"><button data-step="-1">−</button><b id="nVal"></b><button data-step="1">+</button></div></div></div>
       <div class="field"><div class="top"><span>줄이는 세기</span><b id="aVal"></b></div><input type="range" id="a" min="0" max="2" step="0.05"></div>
       <div class="field"><div class="top"><span>최소 가중치</span><b id="floorVal"></b></div><input type="range" id="floor" min="0.05" max="1" step="0.05"></div>
@@ -151,7 +163,7 @@
 <script>
 const $ = id => document.getElementById(id);
 const KEY = "np645_app_v3";
-const DEF = { N: 10, a: 0.6, floor: 0.4, bonus: false, games: 5 };
+const DEF = { N: 10, a: 0.6, floor: 0.4, bonus: false, games: 5, base: 0 };   // base 0 = 최신 회차 기준
 const GH_OWNER = "leecj1596-ctrl", GH_REPO = "number-picker-645";
 const DATA_URL = location.protocol.startsWith("http") && location.hostname.endsWith("github.io")
   ? "lotto_data.json" : `https://raw.githubusercontent.com/${GH_OWNER}/${GH_REPO}/main/lotto_data.json`;
@@ -176,10 +188,11 @@ function parseDraws(text) {
   return out.sort((x, y) => y.round - x.round);
 }
 const draws = () => parseDraws(st.data);
+const baseDraws = () => draws().filter(d => !st.base || d.round <= st.base);   // 기준 회차 이하
 
 const weightOf = (c, a, f) => Math.max(f, 1 / (1 + a * Math.log(1 + c)));
 function weights() {
-  const used = draws().slice(0, st.N), cnt = Array(46).fill(0);
+  const used = baseDraws().slice(0, st.N), cnt = Array(46).fill(0);
   used.forEach(d => { d.main.forEach(x => cnt[x]++); if (st.bonus && d.bonus) cnt[d.bonus]++; });
   const w = Array(46).fill(0);
   for (let k = 1; k <= 45; k++) w[k] = weightOf(cnt[k], st.a, st.floor) * Math.max(0, st.manual[k]);
@@ -199,7 +212,7 @@ function pickSix(w) {
 }
 const bc = n => n <= 10 ? "b1" : n <= 20 ? "b2" : n <= 30 ? "b3" : n <= 40 ? "b4" : "b5";
 const ballsHtml = (s, cls = "", hit) => s.map(n => `<div class="ball ${bc(n)} ${cls} ${hit ? (hit.has(n) ? "hit" : "dim") : ""}">${n}</div>`).join("");
-const nextRound = () => { const d = draws(); return d.length ? d[0].round + 1 : null; };
+const nextRound = () => { const d = baseDraws(); return d.length ? d[0].round + 1 : null; };
 const key = s => s.join("-");
 
 // 뽑기
@@ -251,6 +264,8 @@ function renderSet() {
   $("nVal").textContent = st.N + "회"; $("a").value = st.a; $("aVal").textContent = (+st.a).toFixed(2);
   $("floor").value = st.floor; $("floorVal").textContent = (+st.floor).toFixed(2); $("bonus").checked = st.bonus;
   if (document.activeElement !== $("data")) $("data").value = st.data;
+  const bd = baseDraws(); $("baseNow").textContent = st.base ? `${st.base}회 기준` : (bd.length ? `최신(${bd[0].round}회)` : "최신");
+  if (document.activeElement !== $("baseIn")) $("baseIn").value = st.base || "";
   let h = "<th>횟수</th>", b = "<th>가중치</th>";
   for (let c = 0; c <= 5; c++) { h += `<th>${c}</th>`; b += `<td>${weightOf(c, st.a, st.floor).toFixed(2)}</td>`; }
   $("curveH").innerHTML = h; $("curveB").innerHTML = b;
@@ -261,7 +276,7 @@ function renderSet() {
   $("probBody").innerHTML = rows;
 }
 function updateChip() {
-  const d = draws(); $("dataChip").textContent = d.length ? `${d[0].round}회까지 반영` : "당첨 번호 없음";
+  const d = baseDraws(); $("dataChip").textContent = d.length ? `${d[0].round}회까지 반영${st.base ? " (기준 지정)" : ""}` : "당첨 번호 없음";
 }
 async function fetchDraws(silent) {
   try {
@@ -307,6 +322,23 @@ $("resetSet").addEventListener("click", () => { Object.assign(st, { N: DEF.N, a:
 $("resetManual").addEventListener("click", () => { st.manual = Array(46).fill(1); save(); renderSet(); });
 $("probBody").addEventListener("change", e => { const k = +e.target.dataset.k; if (!k) return; const v = parseFloat(e.target.value); st.manual[k] = isFinite(v) && v >= 0 ? v : 1; save(); renderSet(); });
 $("fetchBtn").addEventListener("click", () => fetchDraws(false));
+$("baseApply").addEventListener("click", () => {
+  const v = parseInt($("baseIn").value, 10);
+  if (!$("baseIn").value.trim()) { st.base = 0; }
+  else if (!draws().some(d => d.round === v)) { toast(`${v}회 데이터가 없어요`); return; }
+  else st.base = v;
+  save(); renderAll(); toast(st.base ? `${st.base}회 기준으로 적용했어요` : "최신 회차 기준으로 적용했어요");
+});
+$("baseLatest").addEventListener("click", () => { st.base = 0; save(); renderAll(); toast("최신 회차 기준으로 적용했어요"); });
+$("addApply").addEventListener("click", () => {
+  const r = parseInt($("addRound").value, 10), nums = $("addNums").value.trim().split(/[\s,\/]+/).filter(Boolean).map(Number);
+  const one = parseDraws(`${r} ${nums.join(" ")}`);
+  if (!Number.isInteger(r) || r < 1 || nums.length !== 7 || !one.length) { $("addMsg").innerHTML = '<span class="bad">회차와 1~45 사이 서로 다른 번호 7개(6개 + 보너스)를 넣어 주세요.</span>'; return; }
+  const keep = (st.data || "").split(/\r?\n/).filter(l => l.trim() && parseInt(l.trim(), 10) !== r);
+  st.data = [`${r} ${nums.join(" ")}`, ...keep].join("\n"); st.base = 0; save();
+  $("addRound").value = ""; $("addNums").value = "";
+  $("addMsg").innerHTML = `<span class="ok">${r}회를 넣고 최신 기준으로 적용했어요</span>`; renderAll(); toast(`${r}회 적용`);
+});
 $("saveData").addEventListener("click", () => { st.data = $("data").value; save(); updateChip(); renderAll(); $("dataMsg").innerHTML = '<span class="ok">저장했어요</span>'; });
 
 load(); renderAll(); fetchDraws(true);
