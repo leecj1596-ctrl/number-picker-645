@@ -1,7 +1,9 @@
 """Weekly updater for lotto_data.json (runs in GitHub Actions).
 
 Finds the next missing round(s) with the Naver News Search API and appends a draw
-only when 2+ articles from different sites report the same 6 numbers + bonus.
+only when 2+ articles from different sites report the same 6 numbers + bonus
+(the round number must be the nearest 'NNNN회' within 80 chars before the numbers; if two sets both have 2+ sites,
+the top one is used only with 3+ sites and at least twice the runner-up, else the run stops).
 Keys come from env NAVER_HUB_CLIENT_ID / NAVER_HUB_CLIENT_SECRET (NAVER API HUB, GitHub Secrets),
 or NAVER_CLIENT_ID / NAVER_CLIENT_SECRET (developers.naver.com). Keys are never printed.
 Test without writing: python scripts/update_lotto.py --test 1254
@@ -55,6 +57,10 @@ def extract(text, rnd):
     if f"{rnd}회" not in text:
         return None
     for m in SIX.finditer(text):
+        before = text[max(0, m.start() - 80):m.start()]
+        rounds = re.findall(r"(\d{3,4})회", before)
+        if not rounds or rounds[-1] != str(rnd):   # [261223] 번호 바로 앞(80자)에 가장 가까운 회차가 이번 회차일 때만(지난 회차 번호 섞임 방지)
+            continue
         nums = [int(x) for x in m.groups()]
         if len(set(nums)) == 6 and nums == sorted(nums):
             b = BONUS.search(text[m.end():m.end() + 80]) or BONUS.search(text)
@@ -87,7 +93,10 @@ def find_round(rnd):
     if len(sites) < 2:
         return None, f"only {len(sites)} site(s)"
     if len(ranked) > 1 and len(ranked[1][1]) >= 2:
-        return None, f"sources disagree: {ranked[0][0]} vs {ranked[1][0]}"
+        # [261223 CJ "6 진행"] 다수결: 1위가 3곳 이상이고 2위의 2배 이상이면 1위 채택, 아니면 멈춤
+        if not (len(sites) >= 3 and len(sites) >= 2 * len(ranked[1][1])):
+            return None, f"sources disagree: {ranked[0][0]} ({len(sites)}) vs {ranked[1][0]} ({len(ranked[1][1])})"
+        print(f"::notice::round {rnd}: majority {len(sites)} vs {len(ranked[1][1])} sites")
     return (best, sorted(set(links[best]))[:3]), "ok"
 
 
