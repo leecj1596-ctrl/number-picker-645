@@ -1,16 +1,154 @@
 {
- "updated": "2026-12-18",
+ "updated": "2026-12-23",
  "note": "6/45 weekly draw results. Initial rows entered from Korean news reports (2026-12-18); later rows added by GitHub Actions when 2+ news sources agree.",
  "draws": [
-  {"round": 1254, "date": "2026-12-12", "main": [24, 33, 36, 39, 41, 43], "bonus": 23},
-  {"round": 1253, "date": "2026-12-05", "main": [6, 12, 16, 20, 32, 41], "bonus": 18},
-  {"round": 1252, "date": "2026-11-28", "main": [9, 19, 23, 28, 33, 44], "bonus": 43},
-  {"round": 1251, "date": "2026-11-21", "main": [14, 18, 19, 29, 40, 45], "bonus": 1},
-  {"round": 1250, "date": "2026-11-14", "main": [1, 5, 18, 23, 27, 28], "bonus": 8},
-  {"round": 1249, "date": "2026-11-07", "main": [2, 11, 16, 25, 34, 35], "bonus": 14},
-  {"round": 1248, "date": "2026-10-31", "main": [16, 18, 27, 36, 38, 42], "bonus": 22},
-  {"round": 1247, "date": "2026-10-24", "main": [8, 14, 21, 22, 42, 45], "bonus": 24},
-  {"round": 1246, "date": "2026-10-17", "main": [16, 22, 23, 24, 27, 28], "bonus": 6},
-  {"round": 1245, "date": "2026-10-10", "main": [4, 5, 25, 28, 32, 42], "bonus": 12}
+  {
+   "round": 1255,
+   "date": "2026-12-19",
+   "main": [
+    4,
+    14,
+    16,
+    23,
+    31,
+    45
+   ],
+   "bonus": 27,
+   "sources": [
+    "http://www.4th.kr/news/articleView.html?idxno=2124527",
+    "http://www.econonews.co.kr/news/articleView.html?idxno=448926",
+    "http://www.joseilbo.com/news/news_read.php?uid=582213&class=17&grp="
+   ]
+  },
+  {
+   "round": 1254,
+   "date": "2026-12-12",
+   "main": [
+    24,
+    33,
+    36,
+    39,
+    41,
+    43
+   ],
+   "bonus": 23
+  },
+  {
+   "round": 1253,
+   "date": "2026-12-05",
+   "main": [
+    6,
+    12,
+    16,
+    20,
+    32,
+    41
+   ],
+   "bonus": 18
+  },
+  {
+   "round": 1252,
+   "date": "2026-11-28",
+   "main": [
+    9,
+    19,
+    23,
+    28,
+    33,
+    44
+   ],
+   "bonus": 43
+  },
+  {
+   "round": 1251,
+   "date": "2026-11-21",
+   "main": [
+    14,
+    18,
+    19,
+    29,
+    40,
+    45
+   ],
+   "bonus": 1
+  },
+  {
+   "round": 1250,
+   "date": "2026-11-14",
+   "main": [
+    1,
+    5,
+    18,
+    23,
+    27,
+    28
+   ],
+   "bonus": 8
+  },
+  {
+   "round": 1249,
+   "date": "2026-11-07",
+   "main": [
+    2,
+    11,
+    16,
+    25,
+    34,
+    35
+   ],
+   "bonus": 14
+  },
+  {
+   "round": 1248,
+   "date": "2026-10-31",
+   "main": [
+    16,
+    18,
+    27,
+    36,
+    38,
+    42
+   ],
+   "bonus": 22
+  },
+  {
+   "round": 1247,
+   "date": "2026-10-24",
+   "main": [
+    8,
+    14,
+    21,
+    22,
+    42,
+    45
+   ],
+   "bonus": 24
+  },
+  {
+   "round": 1246,
+   "date": "2026-10-17",
+   "main": [
+    16,
+    22,
+    23,
+    24,
+    27,
+    28
+   ],
+   "bonus": 6
+  },
+  {
+   "round": 1245,
+   "date": "2026-10-10",
+   "main": [
+    4,
+    5,
+    25,
+    28,
+    32,
+    42
+   ],
+   "bonus": 12
+  }
  ]
 }
