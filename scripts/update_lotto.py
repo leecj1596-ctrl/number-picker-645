@@ -28,7 +28,18 @@ MAX_ROUNDS_PER_RUN = 3
 
 
 def search(query):
-    q = urllib.parse.urlencode({"query": query, "display": 50, "sort": "date"})
+    """[261224] Naver search spec change (2027-01-25: no sort=date, display<=20, start<=181): 3 pages x 20, relevance order."""
+    items = []
+    for start in (1, 21, 41):
+        got = _search_page(query, start)
+        items += got
+        if len(got) < 20:
+            break
+    return items
+
+
+def _search_page(query, start):
+    q = urllib.parse.urlencode({"query": query, "display": 20, "start": start, "sort": "sim"})
     hid, hsec = os.environ.get("NAVER_HUB_CLIENT_ID"), os.environ.get("NAVER_HUB_CLIENT_SECRET")
     cid, sec = os.environ.get("NAVER_CLIENT_ID"), os.environ.get("NAVER_CLIENT_SECRET")
     if hid and hsec:
