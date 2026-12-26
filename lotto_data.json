@@ -1,7 +1,25 @@
 {
- "updated": "2026-12-23",
+ "updated": "2026-12-27",
  "note": "6/45 weekly draw results. Initial rows entered from Korean news reports (2026-12-18); later rows added by GitHub Actions when 2+ news sources agree.",
  "draws": [
+  {
+   "round": 1256,
+   "date": "2026-12-26",
+   "main": [
+    9,
+    10,
+    15,
+    21,
+    23,
+    40
+   ],
+   "bonus": 28,
+   "sources": [
+    "http://www.4th.kr/news/articleView.html?idxno=2124962",
+    "http://www.joseilbo.com/news/news_read.php?uid=582631&class=17&grp=",
+    "http://www.kdfnews.com/news/articleView.html?idxno=192776"
+   ]
+  },
   {
    "round": 1255,
    "date": "2026-12-19",
